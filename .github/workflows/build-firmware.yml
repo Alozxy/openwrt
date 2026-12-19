@@ -1,20 +1,8 @@
-name: Build firmware
+name: Build CM520-79F firmware
 
 on:
   workflow_dispatch:
     inputs:
-      target:
-        description: OpenWrt target (for example, ramips)
-        required: true
-        type: string
-      subtarget:
-        description: OpenWrt subtarget (for example, mt7621)
-        required: true
-        type: string
-      profile:
-        description: Device profile name (without the DEVICE_ prefix)
-        required: true
-        type: string
       make_args:
         description: Optional extra make arguments, separated by spaces
         required: false
@@ -24,43 +12,49 @@ on:
 permissions:
   contents: read
 
+run-name: Build CM520-79F firmware (v25.12.6)
+
 jobs:
   build-firmware:
-    name: Build ${{ inputs.target }}/${{ inputs.subtarget }}/${{ inputs.profile }}
+    name: Build MobiPromo CM520-79F
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - name: Checkout source
+      - name: Checkout OpenWrt v25.12.6
         uses: actions/checkout@v4
+        with:
+          ref: v25.12.6
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential libncurses5-dev gawk git subversion libssl-dev gettext zlib1g-dev swig unzip time rsync
 
+      - name: Replace CM520-79F device tree
+        env:
+          DTS_FILE: target/linux/ipq40xx/files-6.12/arch/arm/boot/dts/qcom/qcom-ipq4019-cm520-79f.dts
+          EXPECTED_SHA256: 25c7f594daea08a7e71f9ace9d14e8cf0075faed2f2ba37a167cde2114404a55
+        run: |
+          set -euo pipefail
+          test -f "$DTS_FILE"
+          curl -fsSL --retry 3 \
+            'https://gist.githubusercontent.com/Alozxy/dc7de48cceea223903faae86444f9d77/raw/a6e2cb979ed5861b4ae23e07770be2b60bd60983/qcom-ipq4019-cm520-79f.dts' \
+            -o "$DTS_FILE"
+          echo "$EXPECTED_SHA256  $DTS_FILE" | sha256sum --check --status
+
       - name: Configure and build firmware
         env:
-          TARGET: ${{ inputs.target }}
-          SUBTARGET: ${{ inputs.subtarget }}
-          PROFILE: ${{ inputs.profile }}
           MAKE_ARGS: ${{ inputs.make_args }}
         run: |
           set -euo pipefail
-
-          for value in "$TARGET" "$SUBTARGET" "$PROFILE"; do
-            if [[ ! "$value" =~ ^[A-Za-z0-9_-]+$ ]]; then
-              echo "::error::Target, subtarget, and profile may contain only letters, numbers, underscores, and hyphens."
-              exit 1
-            fi
-          done
 
           make defconfig
           {
             echo 'CONFIG_DEVEL=y'
             echo 'CONFIG_BPF_TOOLCHAIN_HOST=y'
-            echo "CONFIG_TARGET_${TARGET}=y"
-            echo "CONFIG_TARGET_${TARGET}_${SUBTARGET}=y"
-            echo "CONFIG_TARGET_${TARGET}_${SUBTARGET}_DEVICE_${PROFILE}=y"
+            echo 'CONFIG_TARGET_ipq40xx=y'
+            echo 'CONFIG_TARGET_ipq40xx_generic=y'
+            echo 'CONFIG_TARGET_ipq40xx_generic_DEVICE_mobipromo_cm520-79f=y'
           } > .config
           make defconfig
 
@@ -73,7 +67,7 @@ jobs:
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: firmware-${{ inputs.target }}-${{ inputs.subtarget }}-${{ inputs.profile }}
+          name: firmware-cm520-79f-v25.12.6
           path: bin/
           if-no-files-found: error
           compression-level: 0
@@ -82,6 +76,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: build-logs-${{ inputs.target }}-${{ inputs.subtarget }}-${{ inputs.profile }}
+          name: build-logs-cm520-79f-v25.12.6
           path: logs/
           if-no-files-found: ignore
