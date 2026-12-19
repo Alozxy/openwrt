@@ -1,0 +1,87 @@
+name: Build firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: OpenWrt target (for example, ramips)
+        required: true
+        type: string
+      subtarget:
+        description: OpenWrt subtarget (for example, mt7621)
+        required: true
+        type: string
+      profile:
+        description: Device profile name (without the DEVICE_ prefix)
+        required: true
+        type: string
+      make_args:
+        description: Optional extra make arguments, separated by spaces
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build-firmware:
+    name: Build ${{ inputs.target }}/${{ inputs.subtarget }}/${{ inputs.profile }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libncurses5-dev gawk git subversion libssl-dev gettext zlib1g-dev swig unzip time rsync
+
+      - name: Configure and build firmware
+        env:
+          TARGET: ${{ inputs.target }}
+          SUBTARGET: ${{ inputs.subtarget }}
+          PROFILE: ${{ inputs.profile }}
+          MAKE_ARGS: ${{ inputs.make_args }}
+        run: |
+          set -euo pipefail
+
+          for value in "$TARGET" "$SUBTARGET" "$PROFILE"; do
+            if [[ ! "$value" =~ ^[A-Za-z0-9_-]+$ ]]; then
+              echo "::error::Target, subtarget, and profile may contain only letters, numbers, underscores, and hyphens."
+              exit 1
+            fi
+          done
+
+          make defconfig
+          {
+            echo 'CONFIG_DEVEL=y'
+            echo 'CONFIG_BPF_TOOLCHAIN_HOST=y'
+            echo "CONFIG_TARGET_${TARGET}=y"
+            echo "CONFIG_TARGET_${TARGET}_${SUBTARGET}=y"
+            echo "CONFIG_TARGET_${TARGET}_${SUBTARGET}_DEVICE_${PROFILE}=y"
+          } > .config
+          make defconfig
+
+          extra_args=()
+          if [[ -n "$MAKE_ARGS" ]]; then
+            read -r -a extra_args <<< "$MAKE_ARGS"
+          fi
+          make -j"$(nproc)" BUILD_LOG=1 "${extra_args[@]}"
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmware-${{ inputs.target }}-${{ inputs.subtarget }}-${{ inputs.profile }}
+          path: bin/
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs-${{ inputs.target }}-${{ inputs.subtarget }}-${{ inputs.profile }}
+          path: logs/
+          if-no-files-found: ignore
