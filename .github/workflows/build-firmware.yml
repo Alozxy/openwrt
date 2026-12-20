@@ -1,5 +1,8 @@
 name: Build CM520-79F firmware
 
+env:
+  OPENWRT_VERSION: '25.12.6'
+
 on:
   workflow_dispatch:
     inputs:
@@ -12,7 +15,7 @@ on:
 permissions:
   contents: read
 
-run-name: Build CM520-79F firmware (v25.12.6)
+run-name: Build CM520-79F firmware
 
 jobs:
   build-firmware:
@@ -20,10 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - name: Checkout OpenWrt v25.12.6
+      - name: Checkout OpenWrt source
         uses: actions/checkout@v4
         with:
-          ref: v25.12.6
+          ref: v${{ env.OPENWRT_VERSION }}
 
       - name: Install build dependencies
         run: |
@@ -42,12 +45,13 @@ jobs:
 
       - name: Configure and build firmware
         env:
+          OPENWRT_VERSION: ${{ env.OPENWRT_VERSION }}
           MAKE_ARGS: ${{ inputs.make_args }}
         run: |
           set -euo pipefail
 
           curl -fsSL --retry 3 \
-            'https://downloads.openwrt.org/releases/25.12.5/targets/ipq40xx/generic/config.buildinfo' \
+            "https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/ipq40xx/generic/config.buildinfo" \
             -o .config
           {
             echo 'CONFIG_DEVEL=y'
@@ -74,7 +78,7 @@ jobs:
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: firmware-cm520-79f-v25.12.6
+          name: firmware-cm520-79f-v${{ env.OPENWRT_VERSION }}
           path: bin/
           if-no-files-found: error
           compression-level: 0
@@ -83,6 +87,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: build-logs-cm520-79f-v25.12.6
+          name: build-logs-cm520-79f-v${{ env.OPENWRT_VERSION }}
           path: logs/
           if-no-files-found: ignore
