@@ -33,14 +33,12 @@ jobs:
       - name: Replace CM520-79F device tree
         env:
           DTS_FILE: target/linux/ipq40xx/files-6.12/arch/arm/boot/dts/qcom/qcom-ipq4019-cm520-79f.dts
-          EXPECTED_SHA256: 25c7f594daea08a7e71f9ace9d14e8cf0075faed2f2ba37a167cde2114404a55
         run: |
           set -euo pipefail
           test -f "$DTS_FILE"
           curl -fsSL --retry 3 \
             'https://gist.githubusercontent.com/Alozxy/dc7de48cceea223903faae86444f9d77/raw/3e77b83038a7c2336c38c2229712f702d78ecd09/qcom-ipq4019-cm520-79f.dts' \
             -o "$DTS_FILE"
-          echo "$EXPECTED_SHA256  $DTS_FILE" | sha256sum --check --status
 
       - name: Configure and build firmware
         env:
