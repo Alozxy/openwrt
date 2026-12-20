@@ -20,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - name: Checkout OpenWrt v25.12.6
+      - name: Checkout OpenWrt v25.12.7
         uses: actions/checkout@v4
         with:
-          ref: v25.12.6
+          ref: v25.12.7
 
       - name: Install build dependencies
         run: |
@@ -38,7 +38,7 @@ jobs:
           set -euo pipefail
           test -f "$DTS_FILE"
           curl -fsSL --retry 3 \
-            'https://gist.githubusercontent.com/Alozxy/dc7de48cceea223903faae86444f9d77/raw/a6e2cb979ed5861b4ae23e07770be2b60bd60983/qcom-ipq4019-cm520-79f.dts' \
+            'https://gist.githubusercontent.com/Alozxy/dc7de48cceea223903faae86444f9d77/raw/3e77b83038a7c2336c38c2229712f702d78ecd09/qcom-ipq4019-cm520-79f.dts' \
             -o "$DTS_FILE"
           echo "$EXPECTED_SHA256  $DTS_FILE" | sha256sum --check --status
 
@@ -67,7 +67,7 @@ jobs:
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: firmware-cm520-79f-v25.12.6
+          name: firmware-cm520-79f-v25.12.7
           path: bin/
           if-no-files-found: error
           compression-level: 0
@@ -76,6 +76,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: build-logs-cm520-79f-v25.12.6
+          name: build-logs-cm520-79f-v25.12.7
           path: logs/
           if-no-files-found: ignore
