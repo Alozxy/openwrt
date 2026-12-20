@@ -20,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - name: Checkout OpenWrt v25.12.7
+      - name: Checkout OpenWrt v25.12.6
         uses: actions/checkout@v4
         with:
-          ref: v25.12.7
+          ref: v25.12.6
 
       - name: Install build dependencies
         run: |
@@ -67,7 +67,7 @@ jobs:
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: firmware-cm520-79f-v25.12.7
+          name: firmware-cm520-79f-v25.12.6
           path: bin/
           if-no-files-found: error
           compression-level: 0
@@ -76,6 +76,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: build-logs-cm520-79f-v25.12.7
+          name: build-logs-cm520-79f-v25.12.6
           path: logs/
           if-no-files-found: ignore
