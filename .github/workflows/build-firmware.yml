@@ -53,13 +53,6 @@ jobs:
           curl -fsSL --retry 3 \
             "https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/ipq40xx/generic/config.buildinfo" \
             -o .config
-          {
-            echo 'CONFIG_DEVEL=y'
-            echo 'CONFIG_BPF_TOOLCHAIN_HOST=y'
-            echo 'CONFIG_TARGET_ipq40xx=y'
-            echo 'CONFIG_TARGET_ipq40xx_generic=y'
-            echo 'CONFIG_TARGET_ipq40xx_generic_DEVICE_mobipromo_cm520-79f=y'
-          } >> .config
           make defconfig
 
           package_count="$(grep -c '^CONFIG_PACKAGE_.*=y$' .config || true)"
