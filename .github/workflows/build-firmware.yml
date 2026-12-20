@@ -53,18 +53,7 @@ jobs:
           curl -fsSL --retry 3 \
             "https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/ipq40xx/generic/config.buildinfo" \
             -o .config
-          sed -i '/^CONFIG_TARGET_DEVICE_.*=y$/d' .config
-          echo 'CONFIG_TARGET_DEVICE_ipq40xx_generic_DEVICE_mobipromo_cm520-79f=y' >> .config
           make defconfig
-
-          expected_device='CONFIG_TARGET_DEVICE_ipq40xx_generic_DEVICE_mobipromo_cm520-79f=y'
-          selected_devices="$(grep -E '^CONFIG_TARGET_DEVICE_.*=y$' .config || true)"
-          if [[ "$selected_devices" != "$expected_device" ]]; then
-            echo '::error::Expected only the CM520-79F device profile to be selected.'
-            printf 'Selected device profiles:\n%s\n' "$selected_devices"
-            exit 1
-          fi
-          echo "Selected device profile: $selected_devices"
 
           package_count="$(grep -c '^CONFIG_PACKAGE_.*=y$' .config || true)"
           if [[ "$package_count" -eq 0 ]]; then
