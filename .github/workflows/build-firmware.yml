@@ -72,7 +72,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: firmware-cm520-79f-v${{ env.OPENWRT_VERSION }}
-          path: bin/
+          path: bin/targets/ipq40xx/generic/*cm520-79f*
           if-no-files-found: error
           compression-level: 0
 
