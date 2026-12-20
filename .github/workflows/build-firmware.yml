@@ -46,15 +46,24 @@ jobs:
         run: |
           set -euo pipefail
 
-          make defconfig
+          curl -fsSL --retry 3 \
+            'https://downloads.openwrt.org/releases/25.12.5/targets/ipq40xx/generic/config.buildinfo' \
+            -o .config
           {
             echo 'CONFIG_DEVEL=y'
             echo 'CONFIG_BPF_TOOLCHAIN_HOST=y'
             echo 'CONFIG_TARGET_ipq40xx=y'
             echo 'CONFIG_TARGET_ipq40xx_generic=y'
             echo 'CONFIG_TARGET_ipq40xx_generic_DEVICE_mobipromo_cm520-79f=y'
-          } > .config
+          } >> .config
           make defconfig
+
+          package_count="$(grep -c '^CONFIG_PACKAGE_.*=y$' .config || true)"
+          if [[ "$package_count" -eq 0 ]]; then
+            echo '::error::No package selections were found after applying the official config.buildinfo.'
+            exit 1
+          fi
+          echo "Configured package selections: $package_count"
 
           extra_args=()
           if [[ -n "$MAKE_ARGS" ]]; then
