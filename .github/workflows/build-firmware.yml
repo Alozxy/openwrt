@@ -73,7 +73,7 @@ jobs:
           if [[ -n "$MAKE_ARGS" ]]; then
             read -r -a extra_args <<< "$MAKE_ARGS"
           fi
-          make -j"$(nproc)" BUILD_LOG=1 "${extra_args[@]}"
+          make -j"$(nproc)" BUILD_LOG=1 V=sc "${extra_args[@]}"
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v7
